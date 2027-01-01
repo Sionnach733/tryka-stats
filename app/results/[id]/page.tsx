@@ -9,7 +9,7 @@ import {
   getStationFieldTimes,
   getRunFieldTimes,
 } from "@/lib/queries";
-import { displayGender, displayMembers, parseMembers, parseTime, formatMmSs, formatPace, formatDiff } from "@/lib/format";
+import { displayGender, displayMembers, parseMembers, parseTime, formatMmSs, formatPace, formatDiff, jsonLd } from "@/lib/format";
 import type { RefinedSplit } from "@/lib/queries";
 import { WORKOUT_STATIONS, PACE_DISTANCES, RUN_SPLITS } from "@/lib/constants";
 import ResultTabs from "@/app/components/ResultTabs";
@@ -126,7 +126,7 @@ export default async function ResultPage({ params, searchParams }: { params: Par
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: jsonLd({
             "@context": "https://schema.org",
             "@type": "SportsEvent",
             name: result.race_name,
