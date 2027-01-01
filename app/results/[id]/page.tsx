@@ -10,7 +10,8 @@ import {
   getRunFieldTimes,
 } from "@/lib/queries";
 import { displayGender, displayMembers, parseMembers, parseTime, formatMmSs, formatPace, formatDiff, jsonLd } from "@/lib/format";
-import type { RefinedSplit } from "@/lib/queries";
+import type { RawSplit, RefinedSplit, ResultDetail } from "@/lib/queries";
+import { buildReplay, shortTeamName } from "@/lib/raceReplay";
 import { WORKOUT_STATIONS, PACE_DISTANCES, RUN_SPLITS } from "@/lib/constants";
 import ResultTabs from "@/app/components/ResultTabs";
 import type { StationData } from "@/app/components/StationsGrid";
@@ -120,6 +121,7 @@ export default async function ResultPage({ params, searchParams }: { params: Par
 
   const primaryName = displayMembers(members);
   const compareName = compareResult ? displayMembers(parseMembers(compareResult.members)) : "";
+  const replay = compareResult ? buildReplayData(result, raw, compareResult) : null;
 
   return (
     <div className="space-y-8">
@@ -173,6 +175,7 @@ export default async function ResultPage({ params, searchParams }: { params: Par
               primaryRace={`${result.race_name}`}
               secondaryName={compareName}
               secondaryRace={`${compareResult!.race_name}`}
+              replay={replay}
             />
           ) : (
             <SplitsTable
@@ -319,6 +322,21 @@ function AthleteCard({
       )}
     </section>
   );
+}
+
+function buildReplayData(primary: ResultDetail, primaryRaw: RawSplit[], secondary: ResultDetail) {
+  const shortName = (r: ResultDetail) => shortTeamName(parseMembers(r.members).map(stripCountry));
+  // The same athletes in two races need the race to tell them apart.
+  const sameName = shortName(primary) === shortName(secondary);
+  const toReplay = (r: ResultDetail, raw: RawSplit[]) => ({
+    id: r.id,
+    name: sameName ? `${shortName(r)} (${r.race_name})` : shortName(r),
+    division: r.division,
+    overallTime: r.overall_time,
+    disqualified: !!r.disqual_reason,
+    raw,
+  });
+  return buildReplay(toReplay(primary, primaryRaw), toReplay(secondary, getRawSplits(secondary.id)));
 }
 
 function buildComparisonTotals(refined: RefinedSplit[]): ComparisonTotals {

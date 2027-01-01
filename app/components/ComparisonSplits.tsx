@@ -3,7 +3,9 @@
 import { useState } from "react";
 import ComparisonChart from "./ComparisonChart";
 import ComparisonTable from "./ComparisonTable";
+import RaceReplay from "./RaceReplay";
 import type { CompareSplit } from "./ComparisonChart";
+import type { ReplayData } from "@/lib/raceReplay";
 
 export type { CompareSplit };
 
@@ -13,14 +15,22 @@ export default function ComparisonSplits({
   primaryRace,
   secondaryName,
   secondaryRace,
+  replay = null,
 }: {
   splits: CompareSplit[];
   primaryName: string;
   primaryRace: string;
   secondaryName: string;
   secondaryRace: string;
+  /** Null when these divisions can't be replayed; the option is then hidden. */
+  replay?: ReplayData | null;
 }) {
-  const [view, setView] = useState<"chart" | "table">("chart");
+  const [view, setView] = useState<"chart" | "table" | "replay">("chart");
+  const options = [
+    { id: "chart", label: "Chart" },
+    { id: "table", label: "Table" },
+    ...(replay ? [{ id: "replay", label: "Replay" } as const] : []),
+  ] as const;
 
   return (
     <div>
@@ -29,31 +39,32 @@ export default function ComparisonSplits({
           <h3 className="text-lg font-semibold">Race Comparison</h3>
         </div>
         <div className="flex rounded-lg border border-tryka-navy-light">
-          <button
-            onClick={() => setView("chart")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-l-lg ${
-              view === "chart"
-                ? "bg-tryka-green text-tryka-navy"
-                : "text-slate-400 hover:bg-tryka-navy-light"
-            }`}
-          >
-            Chart
-          </button>
-          <button
-            onClick={() => setView("table")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-r-lg ${
-              view === "table"
-                ? "bg-tryka-green text-tryka-navy"
-                : "text-slate-400 hover:bg-tryka-navy-light"
-            }`}
-          >
-            Table
-          </button>
+          {options.map((o) => (
+            <button
+              key={o.id}
+              onClick={() => setView(o.id)}
+              className={`px-3 py-1.5 text-xs font-medium first:rounded-l-lg last:rounded-r-lg ${
+                view === o.id
+                  ? "bg-tryka-green text-tryka-navy"
+                  : "text-slate-400 hover:bg-tryka-navy-light"
+              }`}
+            >
+              {o.label}
+            </button>
+          ))}
         </div>
       </div>
 
       <div className="mt-4">
-        {view === "chart" ? (
+        {view === "replay" && replay ? (
+          "unavailable" in replay ? (
+            <p className="text-sm text-slate-400">
+              This race can&apos;t be replayed. {replay.unavailable}
+            </p>
+          ) : (
+            <RaceReplay key={`${replay.a.id}-${replay.b.id}`} a={replay.a} b={replay.b} />
+          )
+        ) : view === "chart" ? (
           <ComparisonChart
             splits={splits}
             primaryName={primaryName}
