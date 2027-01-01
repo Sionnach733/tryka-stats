@@ -22,64 +22,72 @@ export default function ComparisonSplits({
   primaryRace: string;
   secondaryName: string;
   secondaryRace: string;
-  /** Null when these divisions can't be replayed; the option is then hidden. */
+  /** Null when these divisions can't be replayed; the section is then hidden. */
   replay?: ReplayData | null;
 }) {
-  const [view, setView] = useState<"chart" | "table" | "replay">("chart");
+  const [view, setView] = useState<"chart" | "table">("chart");
   const options = [
     { id: "chart", label: "Chart" },
     { id: "table", label: "Table" },
-    ...(replay ? [{ id: "replay", label: "Replay" } as const] : []),
   ] as const;
 
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-semibold">Race Comparison</h3>
-        </div>
-        <div className="flex rounded-lg border border-tryka-navy-light">
-          {options.map((o) => (
-            <button
-              key={o.id}
-              onClick={() => setView(o.id)}
-              className={`px-3 py-1.5 text-xs font-medium first:rounded-l-lg last:rounded-r-lg ${
-                view === o.id
-                  ? "bg-tryka-green text-tryka-navy"
-                  : "text-slate-400 hover:bg-tryka-navy-light"
-              }`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className="space-y-8">
+      {replay && (
+        <section>
+          <h3 className="text-lg font-semibold">Race Replay</h3>
+          <div className="mt-4">
+            {"unavailable" in replay ? (
+              <p className="text-sm text-slate-400">
+                This race can&apos;t be replayed. {replay.unavailable}
+              </p>
+            ) : (
+              <RaceReplay key={`${replay.a.id}-${replay.b.id}`} a={replay.a} b={replay.b} />
+            )}
+          </div>
+        </section>
+      )}
 
-      <div className="mt-4">
-        {view === "replay" && replay ? (
-          "unavailable" in replay ? (
-            <p className="text-sm text-slate-400">
-              This race can&apos;t be replayed. {replay.unavailable}
-            </p>
+      <section>
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold">Race Comparison</h3>
+          </div>
+          <div className="flex rounded-lg border border-tryka-navy-light">
+            {options.map((o) => (
+              <button
+                key={o.id}
+                onClick={() => setView(o.id)}
+                className={`px-3 py-1.5 text-xs font-medium first:rounded-l-lg last:rounded-r-lg ${
+                  view === o.id
+                    ? "bg-tryka-green text-tryka-navy"
+                    : "text-slate-400 hover:bg-tryka-navy-light"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4">
+          {view === "chart" ? (
+            <ComparisonChart
+              splits={splits}
+              primaryName={primaryName}
+              secondaryName={secondaryName}
+            />
           ) : (
-            <RaceReplay key={`${replay.a.id}-${replay.b.id}`} a={replay.a} b={replay.b} />
-          )
-        ) : view === "chart" ? (
-          <ComparisonChart
-            splits={splits}
-            primaryName={primaryName}
-            secondaryName={secondaryName}
-          />
-        ) : (
-          <ComparisonTable
-            splits={splits}
-            primaryName={primaryName}
-            primaryRace={primaryRace}
-            secondaryName={secondaryName}
-            secondaryRace={secondaryRace}
-          />
-        )}
-      </div>
+            <ComparisonTable
+              splits={splits}
+              primaryName={primaryName}
+              primaryRace={primaryRace}
+              secondaryName={secondaryName}
+              secondaryRace={secondaryRace}
+            />
+          )}
+        </div>
+      </section>
     </div>
   );
 }

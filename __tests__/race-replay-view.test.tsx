@@ -34,22 +34,27 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("Replay view", () => {
-  it("is offered only when there is replay data", () => {
+describe("Race replay section", () => {
+  it("comes first, with the chart and table underneath", () => {
+    show(replay);
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["Race Replay", "Race Comparison"]);
+    fireEvent.click(button("Table"));
+    expect(screen.getByTestId("replay-clock")).toBeTruthy();
+  });
+
+  it("is shown only when there is replay data", () => {
     show(null);
-    expect(screen.queryByRole("button", { name: "Replay" })).toBeNull();
+    expect(screen.queryByText("Race Replay")).toBeNull();
     expect(button("Chart")).toBeTruthy();
   });
 
   it("explains why when a result can't be replayed", () => {
     show({ unavailable: "Bea has no finish time." });
-    fireEvent.click(button("Replay"));
     expect(screen.getByText(/can't be replayed. Bea has no finish time/)).toBeTruthy();
   });
 
   it("waits for Play, then pauses and resumes", () => {
     show(replay);
-    fireEvent.click(button("Replay"));
     play(1000);
     expect(clock()).toBe("0:00");
 
@@ -64,7 +69,6 @@ describe("Replay view", () => {
 
   it("scrubs, showing the dots, bars and gap for that moment", () => {
     show(replay);
-    fireEvent.click(button("Replay"));
     fireEvent.change(slider(), { target: { value: "210" } });
     expect(clock()).toBe("3:30");
     expect(screen.queryByTestId("replay-dot-A")).toBeNull(); // on the SkiErg
@@ -75,7 +79,6 @@ describe("Replay view", () => {
 
   it("keeps the race moment when the length changes", () => {
     show(replay);
-    fireEvent.click(button("Replay"));
     expect(screen.getByText("≈57× real time")).toBeTruthy();
     fireEvent.change(slider(), { target: { value: "1000" } });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "30" } });
@@ -85,7 +88,6 @@ describe("Replay view", () => {
 
   it("holds at the finish, then can be played again", () => {
     show(replay);
-    fireEvent.click(button("Replay"));
     fireEvent.change(slider(), { target: { value: "3410" } });
     fireEvent.click(button("Play"));
     play(2000);
