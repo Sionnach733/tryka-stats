@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseMembers, displayMembers, displayGender, parseTime, formatMmSs, formatPace, countPodiums } from "@/lib/format";
+import { parseMembers, displayMembers, displayGender, parseTime, formatMmSs, formatPace, countPodiums, jsonLd } from "@/lib/format";
 
 describe("parseMembers", () => {
   it("parses a solo athlete", () => {
@@ -102,5 +102,14 @@ describe("countPodiums", () => {
 
   it("returns 0 for no results", () => {
     expect(countPodiums([])).toBe(0);
+  });
+});
+
+describe("jsonLd", () => {
+  it("escapes markup so a value can't close the script tag", () => {
+    const data = { name: "</script><script>alert(1)</script>" };
+    const out = jsonLd(data);
+    expect(out).not.toContain("<");
+    expect(JSON.parse(out)).toEqual(data);
   });
 });

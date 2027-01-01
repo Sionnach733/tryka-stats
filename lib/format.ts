@@ -32,6 +32,14 @@ export function slugify(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+/**
+ * Serialise data for an inline <script type="application/ld+json">. Escapes "<"
+ * so a value containing "</script>" can't close the tag and inject markup.
+ */
+export function jsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
 /** Format seconds as "MM:SS". */
 export function formatMmSs(totalSeconds: number): string {
   const rounded = Math.round(totalSeconds);
