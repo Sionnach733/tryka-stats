@@ -23,3 +23,37 @@ test("replay is only shown when comparing divisions that can be replayed", async
   await expect(page.getByRole("button", { name: "Chart" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Race Replay" })).toHaveCount(0);
 });
+
+for (const width of [360, 390, 800, 1100]) {
+  test(`nothing moves during a replay at ${width}px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    // 20970 is a relay that takes over an hour, so it has a long name and a long clock.
+    await page.goto("/results/20970?compare=45301");
+    const slider = page.getByRole("slider", { name: "Race position" });
+    await expect(slider).toBeEnabled();
+
+    const seen = await slider.evaluate(async (el: HTMLInputElement) => {
+      const card = el.closest(".rounded-lg")!;
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      const layouts = new Set<string>();
+      const clocks = new Set<string>();
+      const cutOff = new Set<string>();
+      for (let t = 0; t <= Number(el.max); t += 10) {
+        setValue.call(el, String(t));
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        await new Promise((done) => setTimeout(done)); // let React render
+        const top = card.getBoundingClientRect().top;
+        const parts = card.querySelectorAll("svg, [data-testid=replay-clock], [data-testid=replay-gap], [data-testid^=replay-team]");
+        layouts.add([...parts].map((p) => Math.round(p.getBoundingClientRect().top - top)).join());
+        clocks.add(card.querySelector("[data-testid=replay-clock]")!.textContent!);
+        for (const line of card.querySelectorAll(".truncate, [data-testid=replay-clock]")) {
+          if (line.scrollWidth > line.clientWidth) cutOff.add(line.textContent!);
+        }
+      }
+      return { layouts: [...layouts], clocks: clocks.size, cutOff: [...cutOff] };
+    });
+    expect(seen.clocks).toBeGreaterThan(300); // the replay really was stepped through
+    expect(seen.layouts).toHaveLength(1);
+    expect(seen.cutOff).toEqual([]);
+  });
+}

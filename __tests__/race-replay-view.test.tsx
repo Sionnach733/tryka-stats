@@ -74,7 +74,7 @@ describe("Race replay section", () => {
     expect(screen.queryByTestId("replay-dot-A")).toBeNull(); // on the SkiErg
     expect(screen.getByTestId("replay-dot-B")).toBeTruthy();
     expect(screen.getByTestId("replay-station-1").querySelector("[data-progress]")?.getAttribute("data-progress")).toBe("0.10");
-    expect(screen.getByTestId("replay-gap").textContent).toContain("10 sAnn ahead after Run 1");
+    expect(screen.getByTestId("replay-gap").textContent).toContain("Aahead by 10 safter Run 1");
   });
 
   it("keeps the race moment when the length changes", () => {

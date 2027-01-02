@@ -65,8 +65,8 @@ describe("positionAt", () => {
   it("passes IN and OUT on the way through the TRY Zone", () => {
     expect(positionAt(team(), 100).xy).toEqual([1034, 380]);
     expect(positionAt(team(), 400).xy).toEqual([602, 276]);
-    expect(positionAt(team(), 150).activity).toBe("TRY Zone, in to SkiErg");
-    expect(positionAt(team(), 350).activity).toBe("TRY Zone, leaving SkiErg");
+    expect(positionAt(team(), 150).activity).toBe("Entering SkiErg");
+    expect(positionAt(team(), 350).activity).toBe("Leaving SkiErg");
   });
 
   it("moves without jumps, except while hidden at a station", () => {
