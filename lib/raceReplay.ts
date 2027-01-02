@@ -258,11 +258,11 @@ export function positionAt(team: ReplayTeam, time: number): Position {
   } else if (i % 4 === 0) {
     const lap = Math.min(laps, r.ends.findIndex((end) => distance <= end) + 1);
     activity = `Run ${i / 4 + 1} · lap ${lap} of ${laps}`;
-  } else if (i % 4 === 1) activity = `TRY Zone, in to ${WORKOUT_STATIONS[k - 1]}`;
+  } else if (i % 4 === 1) activity = `Entering ${WORKOUT_STATIONS[k - 1]}`;
   else if (i % 4 === 2) {
     station = k;
     activity = WORKOUT_STATIONS[k - 1];
-  } else activity = `TRY Zone, leaving ${WORKOUT_STATIONS[k - 1]}`;
+  } else activity = `Leaving ${WORKOUT_STATIONS[k - 1]}`;
 
   return { checkpoint: i, xy: pointAlong(r, distance), activity, station };
 }
@@ -281,7 +281,7 @@ function checkpointLabel(i: number): string {
   if (i === 29) return "Run 8";
   const k = Math.ceil(i / 4);
   const name = WORKOUT_STATIONS[k - 1];
-  return [`leaving the ${name}`, `Run ${k}`, `entering ${name}`, name][i % 4];
+  return [`leaving ${name}`, `Run ${k}`, `entering ${name}`, name][i % 4];
 }
 
 /**

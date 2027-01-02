@@ -97,22 +97,22 @@ export default function RaceReplay({ a, b }: { a: ReplayTeam; b: ReplayTeam }) {
           <Dot slot="A" name={a.name} position={posA} />
         </svg>
 
-        <div className="order-1 grid grid-cols-2 content-center gap-4 text-sm md:order-2 md:grid-cols-1">
+        {/* Lines that change during a replay must never wrap, or the map below moves on phones. */}
+        <div className="order-1 grid grid-cols-[5.5rem_minmax(0,1fr)] content-center gap-x-3 gap-y-2 text-sm md:order-2 md:grid-cols-1 md:gap-4">
           <div>
             <div className={LABEL}>Race clock</div>
-            <div className="text-2xl font-semibold tabular-nums" data-testid="replay-clock">
+            <div className="text-xl leading-8 font-semibold tabular-nums sm:text-2xl" data-testid="replay-clock">
               {formatClock(clock)}
             </div>
           </div>
-          <div className="md:order-last" data-testid="replay-gap">
-            <div className={LABEL}>Gap at last timing mat</div>
-            <div className="text-lg font-semibold tabular-nums">
-              {gap ? formatGap(gap.seconds) : "—"}
+          <div className="min-w-0 md:order-last" data-testid="replay-gap">
+            <div className={LABEL}>Gap at last mat</div>
+            <div className="flex h-6 items-center gap-1.5 text-base font-semibold tabular-nums">
+              {gap && gap.seconds !== 0 && <Marker slot={gap.seconds > 0 ? "A" : "B"} />}
+              <span className="truncate">{gap ? formatGap(gap.seconds) : "—"}</span>
             </div>
-            <div className="text-slate-400">
-              {gap
-                ? `${gap.seconds > 0 ? `${a.name} ahead` : gap.seconds < 0 ? `${b.name} ahead` : "Together"} after ${gap.after}`
-                : "Waiting for the first mat"}
+            <div className="truncate text-xs leading-5 text-slate-400 sm:text-sm">
+              {gap ? `after ${gap.after}` : "Waiting for the first mat"}
             </div>
           </div>
           <TeamStatus slot="A" name={a.name} activity={posA.activity} />
@@ -162,22 +162,28 @@ export default function RaceReplay({ a, b }: { a: ReplayTeam; b: ReplayTeam }) {
 function formatGap(seconds: number): string {
   const s = Math.abs(seconds);
   if (s === 0) return "Level";
-  return s < 60 ? `${s} s` : formatClock(s);
+  return `ahead by ${s < 60 ? `${s} s` : formatClock(s)}`;
+}
+
+function Marker({ slot }: { slot: "A" | "B" }) {
+  return (
+    <span
+      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-tryka-navy ${
+        slot === "A" ? "bg-tryka-green" : "bg-blue-400"
+      }`}
+    >
+      {slot}
+    </span>
+  );
 }
 
 function TeamStatus({ slot, name, activity }: { slot: "A" | "B"; name: string; activity: string }) {
   return (
-    <div className="flex min-w-0 gap-2" data-testid={`replay-team-${slot}`}>
-      <span
-        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-tryka-navy ${
-          slot === "A" ? "bg-tryka-green" : "bg-blue-400"
-        }`}
-      >
-        {slot}
-      </span>
+    <div className="col-span-full flex min-w-0 gap-2" data-testid={`replay-team-${slot}`}>
+      <Marker slot={slot} />
       <div className="min-w-0">
         <div className="font-medium">{name}</div>
-        <div className="tabular-nums text-slate-400">{activity}</div>
+        <div className="truncate tabular-nums text-slate-400">{activity}</div>
       </div>
     </div>
   );
