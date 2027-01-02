@@ -4,6 +4,7 @@ import {
   buildReplay,
   formatClock,
   gapAt,
+  leaderAt,
   positionAt,
   shortTeamName,
   stationProgress,
@@ -119,6 +120,43 @@ describe("gapAt", () => {
     expect(gapAt(team(), b, 50)).toBeNull();
     expect(gapAt(team(), b, 250)).toEqual({ seconds: 0, after: "Run 1" });
     expect(gapAt(team(), b, 300)).toEqual({ seconds: 0, after: "SkiErg" });
+  });
+});
+
+describe("leaderAt", () => {
+  const withMarks = (change: (t: number, i: number) => number): ReplayTeam => ({
+    ...team(),
+    marks: team().marks.map(change),
+  });
+
+  it("is nobody at the start or while the teams are level", () => {
+    const slower = withMarks((t) => t * 1.1);
+    expect(leaderAt(team(), slower, 0)).toBeNull();
+    for (const t of [50, 100, 1234, 3100]) expect(leaderAt(team(), team(), t)).toBeNull();
+  });
+
+  it("is whoever is further on, whichever side they're on", () => {
+    const slower = withMarks((t) => t * 1.1);
+    for (const t of [1, 105, 1234, 3099]) {
+      expect(leaderAt(team(), slower, t)).toBe("A");
+      expect(leaderAt(slower, team(), t)).toBe("B");
+    }
+  });
+
+  it("changes between mats, when one team passes the other", () => {
+    // B reaches mat 1 twenty seconds late but mat 2 twenty seconds early:
+    // at time t, A is (t - 100) / 100 of the way and B (t - 120) / 60, level at 150.
+    const b = withMarks((t, i) => (i === 1 ? 120 : i === 2 ? 180 : t));
+    expect(leaderAt(team(), b, 149)).toBe("A");
+    expect(leaderAt(team(), b, 150)).toBeNull();
+    expect(leaderAt(team(), b, 151)).toBe("B");
+  });
+
+  it("goes by finish time once a team has finished", () => {
+    const later = withMarks((t, i) => (i === 31 ? 3200 : t));
+    expect(leaderAt(later, team(), 3100)).toBe("B"); // one finished
+    expect(leaderAt(later, team(), 3200)).toBe("B"); // both finished
+    expect(leaderAt(team(), later, 9999)).toBe("A");
   });
 });
 
