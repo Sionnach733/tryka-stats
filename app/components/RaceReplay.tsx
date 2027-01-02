@@ -1,11 +1,12 @@
 "use client";
 
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { WORKOUT_STATIONS } from "@/lib/constants";
 import {
   STATION_X,
   formatClock,
   gapAt,
+  leaderAt,
   positionAt,
   stationProgress,
   type Position,
@@ -115,8 +116,14 @@ export default function RaceReplay({ a, b }: { a: ReplayTeam; b: ReplayTeam }) {
               {gap ? `after ${gap.after}` : "Waiting for the first mat"}
             </div>
           </div>
-          <TeamStatus slot="A" name={a.name} activity={posA.activity} />
-          <TeamStatus slot="B" name={b.name} activity={posB.activity} />
+          <Standings
+            leader={leaderAt(a, b, clock)}
+            atStart={clock === 0}
+            teams={{
+              A: { name: a.name, activity: posA.activity },
+              B: { name: b.name, activity: posB.activity },
+            }}
+          />
         </div>
       </div>
 
@@ -177,12 +184,79 @@ function Marker({ slot }: { slot: "A" | "B" }) {
   );
 }
 
-function TeamStatus({ slot, name, activity }: { slot: "A" | "B"; name: string; activity: string }) {
+type Slot = "A" | "B";
+type TeamNow = { name: string; activity: string };
+
+const SWAP = { duration: 300, easing: "ease-in-out" };
+
+/** Both teams, leader first. They slide past each other when the lead changes. */
+function Standings({
+  leader,
+  atStart,
+  teams,
+}: {
+  leader: Slot | null;
+  atStart: boolean;
+  teams: Record<Slot, TeamNow>;
+}) {
+  // While the teams are level the order stays as it was, except that A starts first.
+  const [first, setFirst] = useState<Slot>("A");
+  const nextFirst = leader ?? (atStart ? "A" : first);
+  if (nextFirst !== first) setFirst(nextFirst);
+
+  const list = useRef<HTMLDivElement>(null);
+  const shown = useRef(first);
+  useLayoutEffect(() => {
+    if (shown.current === first) return;
+    shown.current = first;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // The entries have already swapped, so start each one from where it was.
+    // Their heights can differ when a long name wraps.
+    const [top, bottom] = Array.from(list.current!.children) as HTMLElement[];
+    const moved = bottom.offsetTop - top.offsetTop;
+    slideFrom(top, moved + bottom.offsetHeight - top.offsetHeight);
+    slideFrom(bottom, -moved);
+  }, [first]);
+
+  const order: Slot[] = first === "A" ? ["A", "B"] : ["B", "A"];
   return (
-    <div className="col-span-full flex min-w-0 gap-2" data-testid={`replay-team-${slot}`}>
+    <div ref={list} className="relative col-span-full grid gap-2 md:gap-4" data-testid="replay-standings">
+      {order.map((slot, i) => (
+        <TeamStatus key={slot} slot={slot} place={leader && (i === 0 ? "1st" : "2nd")} {...teams[slot]} />
+      ))}
+    </div>
+  );
+}
+
+function slideFrom(el: HTMLElement, offset: number) {
+  // If the lead changes again mid-swap, carry on from where the entry is now.
+  const current = new DOMMatrix(getComputedStyle(el).transform).m42;
+  el.getAnimations().forEach((animation) => animation.cancel());
+  el.animate([{ transform: `translateY(${offset + current}px)` }, { transform: "none" }], SWAP);
+}
+
+function TeamStatus({
+  slot,
+  place,
+  name,
+  activity,
+}: TeamNow & { slot: Slot; place: "1st" | "2nd" | null }) {
+  return (
+    <div
+      // The leader passes in front during a swap.
+      className={`flex min-w-0 gap-2 bg-tryka-navy-light ${place === "1st" ? "relative z-10" : ""}`}
+      data-testid={`replay-team-${slot}`}
+    >
       <Marker slot={slot} />
-      <div className="min-w-0">
-        <div className="font-medium">{name}</div>
+      <div className="min-w-0 flex-1">
+        <div className="flex justify-between gap-2 font-medium">
+          <span className="min-w-0">{name}</span>
+          {/* Keeps its width when empty, so the name never rewraps. */}
+          <span className={`w-7 shrink-0 text-right ${place === "1st" ? "text-yellow-400" : "text-slate-400"}`}>
+            {place}
+          </span>
+        </div>
         <div className="truncate tabular-nums text-slate-400">{activity}</div>
       </div>
     </div>

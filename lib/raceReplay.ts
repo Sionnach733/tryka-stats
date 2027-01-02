@@ -230,6 +230,13 @@ export type Position = {
   station: number | null;
 };
 
+/** The last checkpoint crossed before the finish, and how far on to the next (0-1). */
+function legAt(marks: number[], time: number): { checkpoint: number; progress: number } {
+  let i = 0;
+  while (marks[i + 1] <= time) i++;
+  return { checkpoint: i, progress: Math.max(0, (time - marks[i]) / (marks[i + 1] - marks[i])) };
+}
+
 export function positionAt(team: ReplayTeam, time: number): Position {
   const { marks, laps } = team;
   const routes = routesFor(laps);
@@ -242,10 +249,8 @@ export function positionAt(team: ReplayTeam, time: number): Position {
     };
   }
 
-  let i = 0;
-  while (marks[i + 1] <= time) i++;
+  const { checkpoint: i, progress } = legAt(marks, time);
   const r = routes[i];
-  const progress = Math.max(0, (time - marks[i]) / (marks[i + 1] - marks[i]));
   const distance = r.len * progress;
 
   let activity: string;
@@ -282,6 +287,22 @@ function checkpointLabel(i: number): string {
   const k = Math.ceil(i / 4);
   const name = WORKOUT_STATIONS[k - 1];
   return [`leaving ${name}`, `Run ${k}`, `entering ${name}`, name][i % 4];
+}
+
+/**
+ * Who is further through the race right now, or null when they're level. Live,
+ * so between mats it relies on estimated positions and can differ from gapAt.
+ */
+export function leaderAt(a: ReplayTeam, b: ReplayTeam, time: number): "A" | "B" | null {
+  const [finishA, finishB] = [a.marks[FINISH], b.marks[FINISH]];
+  let lead: number; // positive when A is ahead
+  if (time >= finishA || time >= finishB) {
+    lead = finishB - finishA;
+  } else {
+    const [legA, legB] = [legAt(a.marks, time), legAt(b.marks, time)];
+    lead = legA.checkpoint - legB.checkpoint || legA.progress - legB.progress;
+  }
+  return lead > 0 ? "A" : lead < 0 ? "B" : null;
 }
 
 /**

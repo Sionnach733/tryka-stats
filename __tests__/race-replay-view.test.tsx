@@ -26,11 +26,22 @@ const play = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 const button = (name: string) => screen.getByRole("button", { name });
 const slider = () => screen.getByRole("slider");
 
+const slides = vi.fn();
+let reducedMotion = false;
+
 beforeEach(() => {
+  // jsdom has no animations, layout or media queries.
+  slides.mockClear();
+  reducedMotion = false;
+  Element.prototype.animate = slides;
+  Element.prototype.getAnimations = () => [];
+  vi.stubGlobal("matchMedia", () => ({ matches: reducedMotion }));
+  vi.stubGlobal("DOMMatrix", class { m42 = 0; });
   vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -96,5 +107,56 @@ describe("Race replay section", () => {
     expect(screen.getByTestId("replay-team-B").textContent).toContain("Finished in 56:50");
     fireEvent.click(button("Play"));
     expect(clock()).toBe("0:00");
+  });
+
+  describe("1st and 2nd", () => {
+    // Bea is 20 s behind Ann at the first mat, then 20 s ahead from the second.
+    const overtake: ReplayData = {
+      a: team(1, "Ann", 100),
+      b: { ...team(2, "Bea", 100), marks: replay.b.marks.map((_, i) => (i === 1 ? 120 : i > 1 ? i * 100 - 20 : 0)) },
+    };
+    const standings = () =>
+      [...screen.getByTestId("replay-standings").children].map(
+        (el) => `${el.textContent!.slice(0, 4)} ${el.textContent!.match(/1st|2nd/)?.[0] ?? "-"}`,
+      );
+    const jumpTo = (t: number) => fireEvent.change(slider(), { target: { value: String(t) } });
+
+    it("shows no places at the start", () => {
+      show(overtake);
+      expect(standings()).toEqual(["AAnn -", "BBea -"]);
+    });
+
+    it("swaps the teams when the lead changes, in both directions", () => {
+      show(overtake);
+      jumpTo(140);
+      expect(standings()).toEqual(["AAnn 1st", "BBea 2nd"]);
+      expect(slides).not.toHaveBeenCalled();
+
+      jumpTo(160);
+      expect(standings()).toEqual(["BBea 1st", "AAnn 2nd"]);
+      expect(slides).toHaveBeenCalledTimes(2); // both entries slide
+
+      jumpTo(3100);
+      expect(standings()).toEqual(["BBea 1st", "AAnn 2nd"]);
+      jumpTo(140);
+      expect(standings()).toEqual(["AAnn 1st", "BBea 2nd"]);
+    });
+
+    it("keeps the order while level, and goes back to A first at the start", () => {
+      show(overtake);
+      jumpTo(160);
+      jumpTo(150);
+      expect(standings()).toEqual(["BBea -", "AAnn -"]);
+      jumpTo(0);
+      expect(standings()).toEqual(["AAnn -", "BBea -"]);
+    });
+
+    it("swaps without sliding under reduced motion", () => {
+      reducedMotion = true;
+      show(overtake);
+      jumpTo(160);
+      expect(standings()).toEqual(["BBea 1st", "AAnn 2nd"]);
+      expect(slides).not.toHaveBeenCalled();
+    });
   });
 });
