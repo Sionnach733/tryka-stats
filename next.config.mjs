@@ -7,6 +7,12 @@ const nextConfig = {
     agentUpgrade: "security",
   },
 
+  // Sitemap files sit at the site root because a sitemap in a folder may only
+  // count for pages under that folder.
+  async rewrites() {
+    return [{ source: "/sitemap-:name([a-z0-9-]+)\\.xml", destination: "/sitemaps/:name" }];
+  },
+
   async headers() {
     return [
       {
